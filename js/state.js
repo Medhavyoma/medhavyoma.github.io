@@ -14,6 +14,9 @@ export const BADGE_DEFS = [
   { id: 'quiz-champ', emoji: '🏆', titleEn: 'Quiz Champion', titleTe: 'క్విజ్ విజేత', descEn: 'Complete a quiz round', action: 'quiz' },
   { id: 'ten-stars', emoji: '🪁', titleEn: 'Sky Kite', titleTe: 'ఆకాశ గాలిపటం', descEn: 'Collect 10 glowing stars', stars: 10 },
   { id: 'twenty-five-stars', emoji: '🦉', titleEn: 'Wise Owl', titleTe: 'మేధావి గుడ్లగూబ', descEn: 'Collect 25 glowing stars', stars: 25 },
+  { id: 'garden-explorer', emoji: '🌻', titleEn: 'Practice Gardener', titleTe: 'అభ్యాస తోటమాలి', descEn: 'Finish a Practice Garden set', action: 'garden' },
+  { id: 'revision-hero', emoji: '🧺', titleEn: 'Revision Hero', titleTe: 'పునశ్చరణ వీరుడు', descEn: 'Master a question from your Revision Basket', action: 'revision' },
+  { id: 'certificate-star', emoji: '🎓', titleEn: 'Certificate Star', titleTe: 'సర్టిఫికేట్ నక్షత్రం', descEn: 'Print your Medhavyoma certificate', action: 'certificate' },
 ];
 
 const DEFAULT_STATE = {
@@ -31,6 +34,9 @@ const DEFAULT_STATE = {
   lastActivity: null,  // { subject, tab, classNum, label, at }
   pathProgress: {},    // { 'telugu-1': ['learn','practice',...] }
   daily: { date: '', done: [], streak: 0, lastCompletedDate: '', stickers: 0, rewardedDate: '' },
+  reviewQueue: [],     // [{ key, subject, minClass, qEn, qTe, options, answer, hint, misses, lastSeen }]
+  masteredCount: 0,    // revision questions mastered after a mistake
+  childName: '',       // for the printable certificate (device only)
 };
 
 let state = loadState();
@@ -130,6 +136,7 @@ export function resetProgress() {
     ...DEFAULT_STATE,
     lang: state.lang,
     visited: state.visited,
+    childName: state.childName,
     activeClass: state.activeClass,
     voicePreset: state.voicePreset,
     voicePresetVersion: state.voicePresetVersion,
@@ -203,4 +210,49 @@ export function completeDailyTask(taskId) {
   state = { ...state, daily };
   saveState();
   return { allDone, rewarded, daily };
+}
+
+// ---------------------------------------------------------------------------
+// Revision Basket: gentle spaced practice for questions missed in quizzes.
+// A missed question is saved here; answering it correctly in revision
+// masters it and removes it from the basket.
+// ---------------------------------------------------------------------------
+export function getReviewQueue() {
+  return Array.isArray(state.reviewQueue) ? state.reviewQueue : [];
+}
+
+export function recordMistake(subject, q) {
+  if (!q || !q.qEn) return;
+  const key = `${subject}:${q.qEn}`;
+  const queue = getReviewQueue();
+  const existing = queue.find((r) => r.key === key);
+  const entry = {
+    key, subject, minClass: q.minClass || 1,
+    qEn: q.qEn, qTe: q.qTe || '', options: q.options, answer: q.answer,
+    hint: q.hint || '', misses: (existing?.misses || 0) + 1, lastSeen: Date.now(),
+  };
+  state = {
+    ...state,
+    reviewQueue: existing
+      ? queue.map((r) => (r.key === key ? entry : r))
+      : [...queue, entry].slice(-60),
+  };
+  saveState();
+}
+
+export function masterReviewQuestion(key) {
+  const queue = getReviewQueue();
+  if (!queue.some((r) => r.key === key)) return false;
+  state = {
+    ...state,
+    reviewQueue: queue.filter((r) => r.key !== key),
+    masteredCount: (state.masteredCount || 0) + 1,
+  };
+  saveState();
+  return true;
+}
+
+export function setChildName(name) {
+  state = { ...state, childName: String(name || '').slice(0, 40) };
+  saveState();
 }

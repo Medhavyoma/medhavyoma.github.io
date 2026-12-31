@@ -35,6 +35,8 @@ import {
   recordAction,
   recordLastActivity,
   completePathNode,
+  recordMistake,
+  getReviewQueue,
   resetProgress,
   BADGE_DEFS,
 } from './state.js';
@@ -44,6 +46,10 @@ import {
   dailyMissionHTML, bindDailyMission,
   renderParentView, parentBannerHTML, bindParentBanner,
 } from './journey.js';
+import {
+  renderPracticeGarden, revisionBannerHTML, bindRevisionBanner,
+  renderRevisionView, searchHTML, bindSearch, renderCertificateView,
+} from './practice.js';
 import {
   VOICE_PRESETS,
   setMuted,
@@ -61,7 +67,7 @@ import {
 } from './audio.js';
 import { launchConfetti } from './confetti.js';
 
-let currentView = 'home'; // 'home' | 'telugu' | 'english' | 'maths' | 'path' | 'parents'
+let currentView = 'home'; // 'home' | 'telugu' | 'english' | 'maths' | 'path' | 'parents' | 'revision' | 'certificate'
 let pathSubject = 'telugu';
 let activeTab = 'syllabus';
 
@@ -162,6 +168,18 @@ function openPath(subjectId) {
   renderCurrentView();
 }
 
+function openRevision() {
+  currentView = 'revision';
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  renderCurrentView();
+}
+
+function openCertificate() {
+  currentView = 'certificate';
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  renderCurrentView();
+}
+
 function openParents() {
   currentView = 'parents';
   window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -199,6 +217,7 @@ function renderCurrentView() {
       openPassport: openPassportModal,
       goHome,
       openPath,
+      openCertificate,
       setClass: (cls) => { setActiveClass(cls); renderCurrentView(); },
     });
     document.body.classList.remove('focus-mode');
@@ -206,8 +225,15 @@ function renderCurrentView() {
     renderParentView(appRoot(), {
       goHome,
       openPassport: openPassportModal,
+      openCertificate,
       setClass: (cls) => setActiveClass(cls),
     });
+    document.body.classList.remove('focus-mode');
+  } else if (currentView === 'revision') {
+    renderRevisionView(appRoot(), { goHome });
+    document.body.classList.remove('focus-mode');
+  } else if (currentView === 'certificate') {
+    renderCertificateView(appRoot(), { goHome });
     document.body.classList.remove('focus-mode');
   } else renderSubjectWorkspace(currentView);
 }
@@ -268,6 +294,10 @@ function renderHome() {
     ${continueBannerHTML()}
 
     ${dailyMissionHTML(st.activeClass)}
+
+    ${revisionBannerHTML()}
+
+    ${searchHTML()}
 
     <section class="section">
       <div class="container">
@@ -362,6 +392,11 @@ function renderHome() {
             <h4>Cat &amp; Box Scene</h4>
             <span>Animated ON / IN / UNDER / BEHIND</span>
           </button>
+          <button class="lab-shortcut" data-jump="telugu:garden">
+            <span class="lab-shortcut-emoji">🌻</span>
+            <h4>Practice Garden</h4>
+            <span>Poems, word play &amp; money maths for your class</span>
+          </button>
           <button class="lab-shortcut" data-jump="maths:tables">
             <span class="lab-shortcut-emoji">🎈</span>
             <h4>Tables &amp; Maths Arcade</h4>
@@ -449,6 +484,12 @@ function renderHome() {
   bindPathCards(appRoot(), { openPath });
   bindDailyMission(appRoot(), { cls: st.activeClass, rerender: renderHome });
   bindParentBanner(appRoot(), { openParents });
+  bindRevisionBanner(appRoot(), { openRevision });
+  bindSearch(appRoot(), {
+    openSubject,
+    setClass: (cls) => setActiveClass(cls),
+    openStory: openStoryModal,
+  });
 
   appRoot().querySelectorAll('[data-jump]').forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -492,6 +533,7 @@ function getTabsForSubject(subjectId) {
       { id: 'cards', label: '🔤 Vowels & Consonants' },
       { id: 'trace', label: '🪨 Trace Slate' },
       { id: 'spinner', label: '🌀 Gunintalu & Ottulu' },
+      { id: 'garden', label: '🌻 Practice Garden' },
       { id: 'quiz', label: '⭐ Quiz' },
     ];
   }
@@ -502,6 +544,7 @@ function getTabsForSubject(subjectId) {
       { id: 'phonics', label: '✨ Phonics Blender' },
       { id: 'prepositions', label: '🐈 Cat & Box' },
       { id: 'grammar', label: '⏪ Tenses & Voice' },
+      { id: 'garden', label: '🌻 Practice Garden' },
       { id: 'quiz', label: '⭐ Quiz' },
     ];
   }
@@ -512,7 +555,8 @@ function getTabsForSubject(subjectId) {
     { id: 'blocks', label: '🧱 Blocks & Arrays' },
     { id: 'fractions', label: '🍕 Pizza & Garden' },
     { id: '3d', label: '🧊 3D Theatre' },
-    { id: 'quiz', label: '⭐ Quiz' },
+    { id: 'garden', label: '🌻 Practice Garden' },
+      { id: 'quiz', label: '⭐ Quiz' },
   ];
 }
 
@@ -610,6 +654,7 @@ function renderSubjectWorkspace(subjectId) {
 
   const mount = document.getElementById('lab-mount');
   if (activeTab === 'syllabus') renderSyllabusTab(mount, subjectId, st.activeClass);
+  else if (activeTab === 'garden') renderPracticeGarden(mount, subjectId);
   else if (activeTab === 'quiz') renderQuizTab(mount, subjectId, st.activeClass);
   else if (subjectId === 'telugu') {
     if (activeTab === 'cards') renderTeluguFlashcards(mount, 'vowels');
@@ -691,8 +736,13 @@ function renderSyllabusTab(container, subjectId, cls) {
 // ============================================================================
 function renderQuizTab(container, subjectId, cls) {
   const bank = subjectId === 'telugu' ? TELUGU_QUIZ : subjectId === 'english' ? ENGLISH_QUIZ : MATHS_QUIZ;
-  // Pick questions up to active class first, always giving a 5-question round
-  const pool = [...bank].sort((a, b) => Math.abs(a.minClass - cls) - Math.abs(b.minClass - cls)).slice(0, 5);
+  // Shuffled 5-question round: class-level questions first, then earlier
+  // classes for revision, so every round feels fresh.
+  const shuffled = [...bank].sort(() => Math.random() - 0.5);
+  const atLevel = shuffled.filter((q) => q.minClass === cls);
+  const earlier = shuffled.filter((q) => q.minClass < cls);
+  const later = shuffled.filter((q) => q.minClass > cls);
+  const pool = [...atLevel, ...earlier, ...later].slice(0, 5);
   let qIdx = 0;
   let score = 0;
   let answered = false;
@@ -710,14 +760,20 @@ function renderQuizTab(container, subjectId, cls) {
           <p style="font-size:1.1rem;color:var(--ink-secondary);margin-bottom:16px;">
             You scored <strong>${score} / ${pool.length}</strong> and earned <strong>+${Math.max(2, score)} Stars ⭐</strong>!
           </p>
-          <button class="btn btn-${subjectId}" id="quiz-retry-btn">🔄 Play Another Round</button>
+          <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+            <button class="btn btn-${subjectId}" id="quiz-retry-btn">🔄 Play Another Round</button>
+            ${getReviewQueue().length ? `<button class="btn btn-primary" id="quiz-revision-btn">🧺 Revise My Mistakes (${getReviewQueue().length})</button>` : ''}
+            <button class="btn btn-soft" id="quiz-cert-btn">🎓 My Certificate</button>
+          </div>
         </div>
       `;
       container.querySelector('#quiz-retry-btn').addEventListener('click', () => {
-        qIdx = 0; score = 0; answered = false;
         playTap();
-        render();
+        renderQuizTab(container, subjectId, cls);
       });
+      const revBtn = container.querySelector('#quiz-revision-btn');
+      if (revBtn) revBtn.addEventListener('click', () => { playTap(); openRevision(); });
+      container.querySelector('#quiz-cert-btn').addEventListener('click', () => { playTap(); openCertificate(); });
       return;
     }
 
@@ -736,6 +792,10 @@ function renderQuizTab(container, subjectId, cls) {
             <div class="lang-en">${q.qEn}</div>
             <div class="lang-te te" style="font-size:1.2rem;color:var(--telugu-dark);margin-top:4px;">${q.qTe}</div>
           </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
+            <button type="button" class="btn btn-soft btn-sm" id="quiz-listen-en" style="min-height:48px;">🔊 Listen English</button>
+            <button type="button" class="btn btn-soft btn-sm" id="quiz-listen-te" style="min-height:48px;">🔊 తెలుగులో వినండి</button>
+          </div>
           <div class="quiz-options">
             ${q.options.map((opt, i) => `
               <button class="quiz-opt" data-opt="${i}">${opt}</button>
@@ -746,6 +806,8 @@ function renderQuizTab(container, subjectId, cls) {
       </div>
     `;
 
+    container.querySelector('#quiz-listen-en').addEventListener('click', () => speak(q.qEn, 'en-IN'));
+    container.querySelector('#quiz-listen-te').addEventListener('click', () => speak(q.qTe, 'te-IN'));
     container.querySelectorAll('[data-opt]').forEach((btn) => {
       btn.addEventListener('click', () => {
         if (answered) return;
@@ -765,7 +827,8 @@ function renderQuizTab(container, subjectId, cls) {
           btn.classList.add('wrong');
           container.querySelector(`[data-opt="${q.answer}"]`).classList.add('correct');
           playGentleWrong();
-          fb.innerHTML = `<span style="color:#9F1239;">Good try! Hint: ${q.hint}</span> <button class="btn btn-primary btn-sm" id="quiz-next-btn" style="margin-left:10px;">Next →</button>`;
+          recordMistake(subjectId, q);
+          fb.innerHTML = `<span style="color:#9F1239;">Good try! Hint: ${q.hint} 🧺 Saved to your Revision Basket.</span> <button class="btn btn-primary btn-sm" id="quiz-next-btn" style="margin-left:10px;">Next →</button>`;
         }
         container.querySelector('#quiz-next-btn').addEventListener('click', () => {
           qIdx++;
@@ -981,7 +1044,10 @@ function openPassportModal() {
         </div>
         <div style="display:flex;justify-content:space-between;align-items:center;margin-top:18px;flex-wrap:wrap;gap:10px;">
           <small style="color:var(--ink-muted);">Progress is saved privately in your browser.</small>
-          <button class="btn btn-soft btn-sm" id="reset-progress-btn">Reset Stars</button>
+          <span style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn btn-primary btn-sm" id="passport-cert-btn">🎓 My Certificate</button>
+            <button class="btn btn-soft btn-sm" id="reset-progress-btn">Reset Stars</button>
+          </span>
         </div>
       </div>
     </div>
@@ -990,6 +1056,10 @@ function openPassportModal() {
   modalRoot().querySelector('#modal-close').addEventListener('click', closeModal);
   modalRoot().querySelector('#modal-bg').addEventListener('click', (e) => {
     if (e.target.id === 'modal-bg') closeModal();
+  });
+  modalRoot().querySelector('#passport-cert-btn').addEventListener('click', () => {
+    closeModal();
+    openCertificate();
   });
   modalRoot().querySelector('#reset-progress-btn').addEventListener('click', () => {
     resetProgress();

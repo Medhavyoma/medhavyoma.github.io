@@ -1,6 +1,6 @@
 // Medhavyoma service worker — offline-first for low-connectivity homes.
 // Bump CACHE_VERSION whenever core assets change.
-const CACHE_VERSION = 'medhavyoma-v3-real-teacher-voice';
+const CACHE_VERSION = 'medhavyoma-v4-practice-garden';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -12,6 +12,7 @@ const CORE_ASSETS = [
   './css/journey.css',
   './js/app.js',
   './js/journey.js',
+  './js/practice.js',
   './js/state.js',
   './js/audio.js',
   './js/confetti.js',

@@ -59,3 +59,12 @@ A complete bilingual visual curriculum guide aligned with primary school foundat
 1. **Concrete → Pictorial → Abstract**: Every concept starts with a familiar object (mango, clay pot, pizza, frog, cat, rooftop garden) before showing formulas or grammar rules.
 2. **Bilingual Parity**: Instant `Both | EN | తె` switcher supports Telugu-medium, English-medium, and bilingual households equally.
 3. **Gentle Gamification**: Private browser-based Star Passport (`localStorage`) rewards curiosity without accounts, ads, or leaderboards.
+
+---
+
+## Practice Garden, Revision & Certificate
+
+- **🌻 Practice Garden** (tab in each subject): class-aware mini-lessons for topics that previously had reference pairs only — Telugu Sumati/Vemana poems with meanings, English sight words, nouns/verbs, articles, adjectives, conjunctions and idioms, Maths money, skip counting, fair sharing (division), clock, area and LCM.
+- **🧺 Revision Basket**: quiz questions a child misses are saved on-device and re-asked in a gentle revision round until mastered (spaced practice). Quiz banks hold 20 questions per subject (4 per class level), shuffled each round.
+- **🔎 Find a Lesson**: keyword search across lessons, labs and stories in English and Telugu.
+- **🎓 Certificate**: printable achievement certificate showing path progress, stars and badges.

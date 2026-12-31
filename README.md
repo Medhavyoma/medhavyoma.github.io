@@ -33,6 +33,10 @@ Young learners grasp concepts fastest when they can **see, hear, touch, and anim
 - **Daily 5-Minute Mission** — One Telugu, one English and one Maths mini-task every day, with streaks, stickers and bonus stars.
 - **Parent & Teacher Corner** — Syllabus coverage for Classes 1–5, on-device progress summary, printable worksheets (class/subject picker + print view), screen-time guidance and privacy notes. No accounts or tracking.
 - **Real Teacher Voice** — Speech defaults to a warm, natural human teacher pace (English & Telugu) with breath pauses and question/exclamation intonation; maths symbols are spoken as words ("3 plus 4 equals 7"). Medhavyoma ranks the device's most natural voices first (Natural/Neural/Enhanced, e.g. Neerja/Prabhat/Shruti/Google తెలుగు) and Voice Studio shows which voice is speaking, with previews and a tip for downloading an enhanced voice. Ultimate realism depends on the voices installed on the child's device — no API keys, no paid TTS.
+- **Practice Garden** — A class-aware 🌻 tab in every subject filling syllabus gaps: Telugu word play and Sumati/Vemana poems with meanings (Classes 4–5), English sight words/nouns-verbs/articles/conjunctions/idioms, and Maths counting, money (₹), fair sharing, clock, fractions and LCM — all with listen-aloud and gentle feedback.
+- **Revision Basket & Bigger Quizzes** — Quiz banks doubled to 20 questions per subject with shuffled class-level rounds and listen buttons; missed questions are saved to a 🧺 Revision Basket for spaced practice until mastered.
+- **Find a Lesson Search** — Search any topic in English or Telugu (try “fractions”, “poem”, “పద్యం”, “money”) and jump straight to the right class, lab, lesson or story.
+- **Printable Certificate** — A 🎓 certificate with the child's name, subject path progress, stars and badges (from the Sticker Passport, Parent Corner, a completed path, or after a quiz), with read-aloud.
 - **Offline PWA** — Installable via `manifest.webmanifest`; a service worker (`sw.js`) caches the app shell, lessons and artwork so Medhavyoma keeps working without connectivity. Large 48px+ touch targets and listen-aloud buttons throughout.
 
 ---
@@ -72,6 +76,7 @@ Medhavyoma/
 │   └── labs.css                # Interactive labs, slate, modals & quiz UI
 ├── js/
 │   ├── journey.js              # Welcome, adventure paths, daily mission, parent corner
+│   ├── practice.js             # Practice Garden, Revision Basket, search, certificate
 │   ├── app.js                  # View router, stories, quizzes & sticker book
 │   ├── audio.js                # Web Audio chimes & te-IN/en-IN Web Speech
 │   ├── state.js                # localStorage progress & badges

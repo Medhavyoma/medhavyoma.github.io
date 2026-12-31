@@ -122,12 +122,12 @@ export function pathNodes(subject, cls) {
     english: cls === 1 ? 'phonics' : cls <= 3 ? 'prepositions' : 'grammar',
     maths: cls === 1 ? 'numberline' : cls <= 3 ? 'tables' : cls === 4 ? 'fractions' : '3d',
   }[subject];
-  const practiceTab = { telugu: 'cards', english: 'alphabet', maths: 'blocks' }[subject];
+  const practiceTab = 'garden';
   return [
     { id: 'learn', emoji: '🌱', titleEn: 'Learn', titleTe: 'నేర్చుకో', tab: 'syllabus',
       descEn: `See the ideas first: ${topics.join(' · ')}`, descTe: 'ముందుగా పాఠం చూడండి' },
     { id: 'practice', emoji: '✏️', titleEn: 'Practice', titleTe: 'అభ్యాసం', tab: practiceTab,
-      descEn: 'Try it slowly, with pictures and sound.', descTe: 'చిత్రాలు, శబ్దంతో నెమ్మదిగా ప్రయత్నించండి' },
+      descEn: 'Practice Garden: poems, word play and money maths for your class, with sound.', descTe: 'అభ్యాస తోటలో ఆడుతూ ప్రయత్నించండి' },
     { id: 'play', emoji: '🎮', titleEn: 'Play & Explore', titleTe: 'ఆడుతూ నేర్చుకో', tab: playTab,
       descEn: 'Drag, spin, hop and discover in the animated lab.', descTe: 'యానిమేషన్ ల్యాబ్‌లో ఆడుతూ కనుగొనండి' },
     { id: 'quiz', emoji: '🏆', titleEn: 'Star Quiz', titleTe: 'నక్షత్ర క్విజ్', tab: 'quiz',
@@ -182,7 +182,7 @@ export function bindPathCards(root, { openPath }) {
   });
 }
 
-export function renderPathView(container, { subject, openSubject, openPassport, goHome, openPath, setClass }) {
+export function renderPathView(container, { subject, openSubject, openPassport, goHome, openPath, setClass, openCertificate }) {
   const st = getState();
   const cls = st.activeClass;
   const meta = SUBJECT_META[subject];
@@ -217,6 +217,7 @@ export function renderPathView(container, { subject, openSubject, openPassport, 
             <div class="progress-fill ${subject}" style="width:${pathProgressPct(subject, cls)}%"></div>
           </div>
           <p style="font-weight:800;margin-top:6px;">${done.length} of ${nodes.length} stones done ${done.length === nodes.length ? '🎉 Path complete!' : ''}</p>
+          ${done.length === nodes.length && openCertificate ? '<button type="button" class="btn btn-primary" id="path-cert-btn" style="margin-top:10px;min-height:52px;">🎓 Print My Certificate</button>' : ''}
         </div>
         <img src="${meta.image}" alt="" loading="lazy" decoding="async"/>
       </div>
@@ -246,6 +247,8 @@ export function renderPathView(container, { subject, openSubject, openPassport, 
     </div>`;
 
   container.querySelector('#path-home-btn').addEventListener('click', () => { playTap(); goHome(); });
+  const pathCertBtn = container.querySelector('#path-cert-btn');
+  if (pathCertBtn) pathCertBtn.addEventListener('click', () => { playTap(); openCertificate(); });
   container.querySelectorAll('[data-path-class]').forEach((btn) => {
     btn.addEventListener('click', () => { playTap(); setClass(btn.dataset.pathClass); });
   });
@@ -272,7 +275,7 @@ export function renderPathView(container, { subject, openSubject, openPassport, 
         launchConfetti(36);
         awardStars(1, `${subject}-path`);
       }
-      renderPathView(container, { subject, openSubject, openPassport, goHome, openPath, setClass });
+      renderPathView(container, { subject, openSubject, openPassport, goHome, openPath, setClass, openCertificate });
     });
   });
   container.querySelectorAll('[data-node-listen]').forEach((btn) => {
@@ -436,7 +439,7 @@ function worksheetHTML(cls, subject) {
     </div>`;
 }
 
-export function renderParentView(container, { goHome, openPassport, setClass }) {
+export function renderParentView(container, { goHome, openPassport, setClass, openCertificate }) {
   const st = getState();
   const daily = getDaily();
   let wsClass = st.activeClass;
@@ -449,6 +452,7 @@ export function renderParentView(container, { goHome, openPassport, setClass }) 
         <div class="workspace-bar no-print">
           <button type="button" class="btn btn-soft btn-sm" id="parent-home-btn">← Home</button>
           <button type="button" class="btn btn-soft btn-sm" id="parent-passport-btn">⭐ Sticker Passport</button>
+          ${openCertificate ? '<button type="button" class="btn btn-primary btn-sm" id="parent-cert-btn">🎓 Child\'s Certificate</button>' : ''}
         </div>
         <div class="workspace-banner english no-print">
           <div>
@@ -469,6 +473,7 @@ export function renderParentView(container, { goHome, openPassport, setClass }) 
             <div class="stat-row"><span>Badges earned</span><span>${s.badges.length} / ${BADGE_DEFS.length}</span></div>
             <div class="stat-row"><span>Daily mission streak</span><span>🔥 ${daily.streak || 0} days</span></div>
             <div class="stat-row"><span>Daily stickers</span><span>🏅 ${daily.stickers || 0}</span></div>
+            <div class="stat-row"><span>Revision Basket</span><span>🧺 ${(s.reviewQueue || []).length} to revise · ${s.masteredCount || 0} mastered</span></div>
             ${SUBJECTS.map((id) => `
               <div class="stat-row"><span>${SUBJECT_META[id].titleEn} path (Class ${s.activeClass})</span>
               <span>${getPathDone(id, s.activeClass).length}/5 stones</span></div>`).join('')}
@@ -541,6 +546,8 @@ export function renderParentView(container, { goHome, openPassport, setClass }) 
 
     container.querySelector('#parent-home-btn').addEventListener('click', () => { playTap(); goHome(); });
     container.querySelector('#parent-passport-btn').addEventListener('click', () => { playTap(); openPassport(); });
+    const parentCertBtn = container.querySelector('#parent-cert-btn');
+    if (parentCertBtn) parentCertBtn.addEventListener('click', () => { playTap(); openCertificate(); });
     container.querySelector('#ws-class').addEventListener('change', (e) => { wsClass = Number(e.target.value); render(); });
     container.querySelector('#ws-subject').addEventListener('change', (e) => { wsSubject = e.target.value; render(); });
     container.querySelector('#ws-print').addEventListener('click', () => { playTap(); window.print(); });
