@@ -23,6 +23,9 @@ const DEFAULT_STATE = {
   badges: [],
   completedActions: [],
   muted: false,
+  voicePreset: 'nova', // 'nova' | 'sky' | 'warm'
+  voiceEn: '',         // '' = auto-pick best neural voice
+  voiceTe: '',         // '' = auto-pick best neural voice
 };
 
 let state = loadState();
@@ -70,6 +73,16 @@ export function setActiveClass(cls) {
 
 export function setMutedState(muted) {
   state = { ...state, muted: Boolean(muted) };
+  saveState();
+}
+
+export function setVoicePreferences({ voicePreset, voiceEn, voiceTe }) {
+  state = {
+    ...state,
+    ...(voicePreset !== undefined ? { voicePreset } : {}),
+    ...(voiceEn !== undefined ? { voiceEn } : {}),
+    ...(voiceTe !== undefined ? { voiceTe } : {}),
+  };
   saveState();
 }
 

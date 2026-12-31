@@ -22,19 +22,28 @@ import {
   renderPlaceValueAndArrays,
   renderFractionPizzaAndGarden,
 } from './labs/maths-lab.js';
+import { renderMathsTablesAndGames } from './labs/maths-games.js';
+import { attachCinematic3D, render3DShapesStudio } from './cinematic-3d.js';
 import {
   getState,
   subscribe,
   setLang,
   setActiveClass,
   setMutedState,
+  setVoicePreferences,
   awardStars,
   recordAction,
   resetProgress,
   BADGE_DEFS,
 } from './state.js';
 import {
+  VOICE_PRESETS,
   setMuted,
+  setVoiceConfig,
+  getRankedVoices,
+  getActiveVoiceName,
+  onSpeakingChange,
+  stopSpeaking,
   playTap,
   playSuccess,
   playGentleWrong,
@@ -53,6 +62,12 @@ function init() {
   const st = getState();
   document.body.dataset.lang = st.lang;
   setMuted(st.muted);
+  setVoiceConfig({ preset: st.voicePreset, voiceEn: st.voiceEn, voiceTe: st.voiceTe });
+
+  onSpeakingChange((speaking) => {
+    const btn = document.getElementById('voice-studio-btn');
+    if (btn) btn.classList.toggle('is-speaking', speaking);
+  });
 
   bindHeader();
   subscribe(updateHeaderUI);
@@ -74,6 +89,11 @@ function bindHeader() {
       playTap();
       setLang(btn.dataset.langBtn);
     });
+  });
+
+  document.getElementById('voice-studio-btn').addEventListener('click', () => {
+    playTap();
+    openVoiceStudioModal();
   });
 
   document.getElementById('sound-toggle').addEventListener('click', () => {
@@ -123,8 +143,8 @@ function defaultTabFor(subjectId, cls) {
   }
   if (subjectId === 'maths') {
     if (cls === 1) return 'numberline';
-    if (cls <= 3) return 'blocks';
-    return 'fractions';
+    if (cls === 2 || cls === 3) return 'tables';
+    return '3d';
   }
   return 'syllabus';
 }
@@ -278,12 +298,28 @@ function renderHome() {
             <h4>Cat &amp; Box Scene</h4>
             <span>Animated ON / IN / UNDER / BEHIND</span>
           </button>
-          <button class="lab-shortcut" data-jump="maths:fractions">
-            <span class="lab-shortcut-emoji">🍕</span>
-            <h4>Fraction Pizza Lab</h4>
-            <span>Slice pizzas, decimals &amp; % live</span>
+          <button class="lab-shortcut" data-jump="maths:tables">
+            <span class="lab-shortcut-emoji">🎈</span>
+            <h4>Tables &amp; Maths Arcade</h4>
+            <span>Animated 1–12 tables &amp; 3 kids games</span>
           </button>
         </div>
+        <button class="portal-3d-banner" id="home-3d-portal" type="button">
+          <div style="display:flex;align-items:center;gap:18px;text-align:left;">
+            <div class="mini-cube-scene" aria-hidden="true">
+              <div class="mini-cube">
+                <span class="mc-f"></span><span class="mc-b"></span>
+                <span class="mc-r"></span><span class="mc-l"></span>
+                <span class="mc-t"></span><span class="mc-d"></span>
+              </div>
+            </div>
+            <div>
+              <h3 style="font-size:1.3rem;color:var(--maths-dark);margin-bottom:4px;">Cinematic 3D Shapes Theatre &amp; Focus Mode</h3>
+              <p style="color:var(--ink-secondary);font-size:0.92rem;">Spin a real 3D Cube, Cuboid, Pyramid &amp; Prism with X-Ray glass view — or turn on 🎯 Focus Mode inside any subject!</p>
+            </div>
+          </div>
+          <span class="btn btn-maths btn-sm">Launch 3D →</span>
+        </button>
       </div>
     </section>
 
@@ -366,6 +402,13 @@ function renderHome() {
     playTap();
     document.getElementById('magic-labs-section').scrollIntoView({ behavior: 'smooth' });
   });
+
+  appRoot().querySelector('#home-3d-portal').addEventListener('click', () => {
+    openSubject('maths', '3d');
+  });
+
+  document.body.classList.remove('focus-mode');
+  attachCinematic3D(appRoot());
 }
 
 // ============================================================================
@@ -393,9 +436,11 @@ function getTabsForSubject(subjectId) {
   }
   return [
     { id: 'syllabus', label: '📚 Syllabus' },
+    { id: 'tables', label: '✖️ Tables & Games' },
     { id: 'numberline', label: '🐸 Number Line' },
     { id: 'blocks', label: '🧱 Blocks & Arrays' },
-    { id: 'fractions', label: '🍕 Pizza, Garden & Clock' },
+    { id: 'fractions', label: '🍕 Pizza & Garden' },
+    { id: '3d', label: '🧊 3D Theatre' },
     { id: 'quiz', label: '⭐ Quiz' },
   ];
 }
@@ -405,6 +450,7 @@ function renderSubjectWorkspace(subjectId) {
   const meta = SUBJECT_META[subjectId];
   const clsInfo = CLASSES.find((c) => c.num === st.activeClass) || CLASSES[0];
   const tabs = getTabsForSubject(subjectId);
+  const inFocus = document.body.classList.contains('focus-mode');
 
   appRoot().innerHTML = `
     <div class="container">
@@ -418,6 +464,7 @@ function renderSubjectWorkspace(subjectId) {
           </div>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn btn-soft btn-sm focus-toggle-btn ${inFocus ? 'active' : ''}" id="focus-mode-btn">${inFocus ? '🎯 Exit Focus' : '🎯 Focus Mode'}</button>
           ${['telugu', 'english', 'maths'].filter((s) => s !== subjectId).map((s) => `
             <button class="btn btn-soft btn-sm" data-switch-sub="${s}">Switch to ${SUBJECT_META[s].titleEn}</button>
           `).join('')}
@@ -447,8 +494,18 @@ function renderSubjectWorkspace(subjectId) {
 
   appRoot().querySelector('#back-home-btn').addEventListener('click', () => {
     playTap();
+    document.body.classList.remove('focus-mode');
     currentView = 'home';
     renderCurrentView();
+  });
+
+  appRoot().querySelector('#focus-mode-btn').addEventListener('click', () => {
+    const next = !document.body.classList.contains('focus-mode');
+    document.body.classList.toggle('focus-mode', next);
+    const btn = appRoot().querySelector('#focus-mode-btn');
+    btn.classList.toggle('active', next);
+    btn.textContent = next ? '🎯 Exit Focus' : '🎯 Focus Mode';
+    playTap();
   });
 
   appRoot().querySelectorAll('[data-ws-class]').forEach((btn) => {
@@ -484,9 +541,11 @@ function renderSubjectWorkspace(subjectId) {
     else if (activeTab === 'prepositions') renderPrepositionsLab(mount);
     else if (activeTab === 'grammar') renderGrammarTimeLab(mount);
   } else if (subjectId === 'maths') {
-    if (activeTab === 'numberline') renderNumberLineLab(mount);
+    if (activeTab === 'tables') renderMathsTablesAndGames(mount);
+    else if (activeTab === 'numberline') renderNumberLineLab(mount);
     else if (activeTab === 'blocks') renderPlaceValueAndArrays(mount);
     else if (activeTab === 'fractions') renderFractionPizzaAndGarden(mount);
+    else if (activeTab === '3d') render3DShapesStudio(mount);
   }
 }
 
@@ -670,6 +729,7 @@ function openStoryModal(storyId) {
           <div class="te" style="color:var(--telugu-dark);margin-top:3px;">నీతి: ${story.moralTe}</div>
         </div>
         <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:16px;flex-wrap:wrap;">
+          <button class="btn btn-soft btn-sm" id="story-stop-btn">⏹ Stop</button>
           <button class="btn btn-english btn-sm" id="story-read-en">🔊 Read English</button>
           <button class="btn btn-telugu btn-sm" id="story-read-te">🔊 తెలుగులో వినండి</button>
         </div>
@@ -681,11 +741,120 @@ function openStoryModal(storyId) {
   modalRoot().querySelector('#modal-bg').addEventListener('click', (e) => {
     if (e.target.id === 'modal-bg') closeModal();
   });
+  modalRoot().querySelector('#story-stop-btn').addEventListener('click', () => {
+    stopSpeaking();
+    playTap();
+  });
   modalRoot().querySelector('#story-read-en').addEventListener('click', () => {
     speak(story.lines.map((l) => l.en).join(' ') + ' Moral: ' + story.moralEn, 'en-IN');
   });
   modalRoot().querySelector('#story-read-te').addEventListener('click', () => {
     speak(story.lines.map((l) => l.te).join(' ') + ' నీతి: ' + story.moralTe, 'te-IN');
+  });
+}
+
+function openVoiceStudioModal() {
+  const st = getState();
+  const enVoices = getRankedVoices('en-IN');
+  const teVoices = getRankedVoices('te-IN');
+  const presetList = Object.values(VOICE_PRESETS);
+
+  modalRoot().innerHTML = `
+    <div class="modal-backdrop" id="modal-bg">
+      <div class="modal-card" role="dialog" aria-modal="true" aria-label="Voice Studio">
+        <div class="modal-header">
+          <div>
+            <h2>🎙️ Voice Studio</h2>
+            <p style="color:var(--ink-secondary);font-size:0.9rem;">Pick a smooth, futuristic voice style. Medhavyoma auto-selects the best Natural/Neural voice on your device.</p>
+          </div>
+          <button class="btn-icon" id="modal-close" aria-label="Close Voice Studio">✕</button>
+        </div>
+
+        <div class="voice-preset-grid">
+          ${presetList.map((p) => `
+            <button type="button" class="voice-preset-card ${st.voicePreset === p.id ? 'active' : ''}" data-preset="${p.id}">
+              <span style="font-size:1.5rem;line-height:1;">${p.emoji}</span>
+              <h4>${p.label}</h4>
+              <p>${p.desc}</p>
+            </button>
+          `).join('')}
+        </div>
+
+        <div class="voice-select-row">
+          <div class="voice-field">
+            <label for="voice-en-select">English Voice (${enVoices.length} found)</label>
+            <select id="voice-en-select">
+              <option value="">✨ Auto Best Neural (${getActiveVoiceName('en-IN')})</option>
+              ${enVoices.map((v) => `
+                <option value="${v.voiceURI}" ${st.voiceEn === v.voiceURI ? 'selected' : ''}>${v.name} (${v.lang})</option>
+              `).join('')}
+            </select>
+          </div>
+          <div class="voice-field">
+            <label for="voice-te-select">Telugu Voice (${teVoices.length} found)</label>
+            <select id="voice-te-select">
+              <option value="">✨ Auto Best Neural (${teVoices.length ? getActiveVoiceName('te-IN') : 'Browser Default'})</option>
+              ${teVoices.map((v) => `
+                <option value="${v.voiceURI}" ${st.voiceTe === v.voiceURI ? 'selected' : ''}>${v.name} (${v.lang})</option>
+              `).join('')}
+            </select>
+          </div>
+        </div>
+
+        <div class="voice-tip">
+          💡 <strong>For the cleanest, most futuristic voices:</strong> Microsoft <strong>Edge</strong> (free on desktop &amp; mobile) includes ultra-smooth <em>Natural / Online</em> voices (e.g., <strong>Neerja / Aria / Shruti / Mohan</strong>), and <strong>Chrome</strong> includes <em>Google తెలుగు</em>. Medhavyoma automatically ranks those highest!
+        </div>
+
+        <div style="display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;">
+          <button class="btn btn-soft btn-sm" id="voice-stop-btn">⏹ Stop</button>
+          <button class="btn btn-english btn-sm" id="voice-preview-en">🔊 Preview English</button>
+          <button class="btn btn-telugu btn-sm" id="voice-preview-te">🔊 తెలుగు టెస్ట్</button>
+        </div>
+      </div>
+    </div>
+  `;
+
+  modalRoot().querySelector('#modal-close').addEventListener('click', closeModal);
+  modalRoot().querySelector('#modal-bg').addEventListener('click', (e) => {
+    if (e.target.id === 'modal-bg') closeModal();
+  });
+
+  modalRoot().querySelectorAll('[data-preset]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const preset = btn.dataset.preset;
+      setVoicePreferences({ voicePreset: preset });
+      setVoiceConfig({ preset });
+      modalRoot().querySelectorAll('[data-preset]').forEach((b) => b.classList.toggle('active', b === btn));
+      playTap();
+      speak(`Hi! I am your ${VOICE_PRESETS[preset].label} guide for Medhavyoma.`, 'en-IN');
+    });
+  });
+
+  modalRoot().querySelector('#voice-en-select').addEventListener('change', (e) => {
+    const voiceEn = e.target.value;
+    setVoicePreferences({ voiceEn });
+    setVoiceConfig({ voiceEn });
+    speak('Welcome to Medhavyoma! Let us explore and learn together.', 'en-IN');
+  });
+
+  modalRoot().querySelector('#voice-te-select').addEventListener('change', (e) => {
+    const voiceTe = e.target.value;
+    setVoicePreferences({ voiceTe });
+    setVoiceConfig({ voiceTe });
+    speak('మేధావ్యోమకు స్వాగతం! మనం కలిసి ఆడుతూ నేర్చుకుందాం.', 'te-IN');
+  });
+
+  modalRoot().querySelector('#voice-preview-en').addEventListener('click', () => {
+    speak('Welcome to Medhavyoma! Ready to discover something amazing today?', 'en-IN');
+  });
+
+  modalRoot().querySelector('#voice-preview-te').addEventListener('click', () => {
+    speak('మేధావ్యోమకు స్వాగతం! ఈరోజు కొత్త విషయాలు నేర్చుకుందామా?', 'te-IN');
+  });
+
+  modalRoot().querySelector('#voice-stop-btn').addEventListener('click', () => {
+    stopSpeaking();
+    playTap();
   });
 }
 
@@ -734,6 +903,7 @@ function openPassportModal() {
 }
 
 function closeModal() {
+  stopSpeaking();
   modalRoot().innerHTML = '';
 }
 
