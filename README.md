@@ -36,8 +36,8 @@ Young learners grasp concepts fastest when they can **see, hear, touch, and anim
 No `npm install` or build step needed!
 
 ```bash
-git clone https://github.com/Medhavyoma/Medhavyoma.git
-cd Medhavyoma
+git clone https://github.com/Medhavyoma/medhavyoma.github.io.git
+cd medhavyoma.github.io
 python3 -m http.server 8000
 ```
 
