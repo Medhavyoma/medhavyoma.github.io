@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Medhavyoma (మేధావ్యోమ) — Visual Learning for Classes 1–5</title>
+  <meta name="description" content="Medhavyoma is a joyful, illustrated, animated learning platform for Classes 1–5 covering Telugu, English, and Maths with interactive labs, audio pronunciation, and moral stories." />
+  <meta name="theme-color" content="#FFFBF2" />
+
+  <link rel="icon" type="image/jpeg" href="assets/images/mascot-owl.jpg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Noto+Sans+Telugu:wght@400;600;700&family=Nunito:wght@500;600;700;800&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="css/design-system.css" />
+  <link rel="stylesheet" href="css/layout.css" />
+  <link rel="stylesheet" href="css/labs.css" />
+</head>
+<body data-lang="both">
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="#home" class="brand" id="brand-home" aria-label="Medhavyoma Home">
+        <img src="assets/images/mascot-owl.jpg" alt="Medhavyoma owl mascot" class="brand-avatar" />
+        <div class="brand-text">
+          <span class="brand-title">Medhavyoma</span>
+          <span class="brand-sub">మేధావ్యోమ • Classes 1–5</span>
+        </div>
+      </a>
+
+      <div class="header-actions">
+        <div class="lang-switch" role="group" aria-label="Language display mode">
+          <button type="button" data-lang-btn="both" class="active">Both</button>
+          <button type="button" data-lang-btn="en">EN</button>
+          <button type="button" data-lang-btn="te" class="te">తె</button>
+        </div>
+
+        <button type="button" class="btn-icon" id="sound-toggle" aria-label="Toggle sound" title="Mute sounds">🔊</button>
+
+        <button type="button" class="star-pill" id="passport-btn" aria-label="Open Sticker Passport">
+          <span>⭐</span>
+          <span id="star-count">0</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="app-root" aria-live="polite"></main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p class="footer-note">
+        <strong>Medhavyoma (మేధావ్యోమ)</strong> — Open-source visual learning for primary school kids (Classes 1–5: Telugu, English &amp; Maths).
+      </p>
+      <div class="footer-links">
+        <a href="docs/SYLLABUS.md">Syllabus Guide</a>
+        <a href="https://github.com/SILOGENIX/Medhavyoma" target="_blank" rel="noopener noreferrer">GitHub Repo</a>
+      </div>
+    </div>
+  </footer>
+
+  <div id="modal-root"></div>
+  <canvas id="confetti-canvas" aria-hidden="true"></canvas>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

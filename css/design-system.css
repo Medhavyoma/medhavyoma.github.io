@@ -1,0 +1,339 @@
+/* ==========================================================================
+   Medhavyoma (మేధావ్యోమ) — Design System
+   Warm Storybook Paper & Sky aesthetic tailored for Classes 1–5 learners.
+   ========================================================================== */
+
+:root {
+  /* Paper & Ink */
+  --bg-canvas: #FFFBF2;
+  --bg-warm: #FFF6E5;
+  --bg-surface: #FFFFFF;
+  --bg-muted: #F5EFE2;
+  --border-soft: #E8DCC8;
+  --border-strong: #D4C3A3;
+
+  --ink-primary: #1E293B;
+  --ink-secondary: #475569;
+  --ink-muted: #64748B;
+
+  /* Subject Palettes (HSL-harmonized warm storybook tones) */
+  --telugu-main: #D97706;
+  --telugu-dark: #B45309;
+  --telugu-soft: #FEF3C7;
+  --telugu-tint: #FFF9EB;
+  --telugu-border: #F5D08A;
+
+  --english-main: #0284C7;
+  --english-dark: #0369A1;
+  --english-soft: #E0F2FE;
+  --english-tint: #F0F9FF;
+  --english-border: #93D2F6;
+
+  --maths-main: #059669;
+  --maths-dark: #047857;
+  --maths-soft: #D1FAE5;
+  --maths-tint: #ECFDF5;
+  --maths-border: #86DFBE;
+
+  /* Accents */
+  --accent-coral: #E11D48;
+  --accent-coral-soft: #FFE4E6;
+  --accent-gold: #F59E0B;
+  --accent-gold-soft: #FEF3C7;
+  --accent-plum: #0F766E;
+
+  /* Class Badge Colors (1 to 5 progression) */
+  --c1: #E07A5F;
+  --c2: #D97706;
+  --c3: #059669;
+  --c4: #0284C7;
+  --c5: #4F46E5;
+
+  /* Typography */
+  --font-display: 'Fredoka', 'Noto Sans Telugu', system-ui, sans-serif;
+  --font-body: 'Nunito', 'Noto Sans Telugu', system-ui, sans-serif;
+  --font-telugu: 'Noto Sans Telugu', 'Nunito', sans-serif;
+
+  /* Radii */
+  --radius-sm: 10px;
+  --radius-md: 16px;
+  --radius-lg: 24px;
+  --radius-xl: 32px;
+  --radius-pill: 999px;
+
+  /* Elevation (soft warm ink shadows, never harsh black) */
+  --shadow-xs: 0 2px 6px rgba(100, 74, 38, 0.06);
+  --shadow-sm: 0 4px 14px rgba(100, 74, 38, 0.08);
+  --shadow-md: 0 10px 28px rgba(100, 74, 38, 0.11);
+  --shadow-lg: 0 18px 42px rgba(100, 74, 38, 0.14);
+
+  /* Motion */
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ease-smooth: cubic-bezier(0.22, 1, 0.36, 1);
+  --t-fast: 160ms;
+  --t-med: 280ms;
+
+  /* Layout */
+  --container-max: 1180px;
+  --header-h: 72px;
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: 1.58;
+  color: var(--ink-primary);
+  background-color: var(--bg-canvas);
+  background-image:
+    radial-gradient(circle at 12% 8%, rgba(254, 243, 199, 0.65) 0%, transparent 38%),
+    radial-gradient(circle at 88% 12%, rgba(224, 242, 254, 0.58) 0%, transparent 36%),
+    radial-gradient(circle at 50% 90%, rgba(209, 250, 229, 0.45) 0%, transparent 45%);
+  background-attachment: fixed;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* Subtle paper grain overlay using tiny data SVG (no grid/mesh) */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.025;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  z-index: 0;
+}
+
+main, header, footer {
+  position: relative;
+  z-index: 1;
+}
+
+h1, h2, h3, h4 {
+  font-family: var(--font-display);
+  margin: 0;
+  color: var(--ink-primary);
+  line-height: 1.18;
+  letter-spacing: -0.015em;
+}
+
+p {
+  margin: 0;
+}
+
+img {
+  max-width: 100%;
+  display: block;
+}
+
+button, input, select {
+  font-family: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+  border: none;
+  background: none;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible {
+  outline: 3px solid var(--english-main);
+  outline-offset: 2px;
+}
+
+.te {
+  font-family: var(--font-telugu);
+  line-height: 1.5;
+}
+
+/* Language Visibility Modes (body[data-lang="both" | "en" | "te"]) */
+body[data-lang="en"] .lang-te {
+  display: none !important;
+}
+body[data-lang="te"] .lang-en {
+  display: none !important;
+}
+
+/* Tactile Storybook Buttons */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 0.98rem;
+  padding: 11px 20px;
+  border-radius: var(--radius-pill);
+  border: 2px solid transparent;
+  transition: transform var(--t-fast) var(--ease-spring), box-shadow var(--t-fast) var(--ease-smooth), background-color var(--t-fast) ease;
+  user-select: none;
+  white-space: nowrap;
+}
+
+.btn:active {
+  transform: translateY(2px) scale(0.98);
+}
+
+.btn-primary {
+  background: var(--ink-primary);
+  color: #FFFFFF;
+  box-shadow: 0 4px 0 #0F172A, var(--shadow-xs);
+}
+.btn-primary:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 0 #0F172A, var(--shadow-sm);
+}
+
+.btn-telugu {
+  background: var(--telugu-main);
+  color: #FFFFFF;
+  box-shadow: 0 4px 0 var(--telugu-dark), var(--shadow-xs);
+}
+.btn-telugu:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 0 var(--telugu-dark), var(--shadow-sm);
+}
+
+.btn-english {
+  background: var(--english-main);
+  color: #FFFFFF;
+  box-shadow: 0 4px 0 var(--english-dark), var(--shadow-xs);
+}
+.btn-english:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 0 var(--english-dark), var(--shadow-sm);
+}
+
+.btn-maths {
+  background: var(--maths-main);
+  color: #FFFFFF;
+  box-shadow: 0 4px 0 var(--maths-dark), var(--shadow-xs);
+}
+.btn-maths:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 0 var(--maths-dark), var(--shadow-sm);
+}
+
+.btn-soft {
+  background: var(--bg-surface);
+  color: var(--ink-primary);
+  border-color: var(--border-soft);
+  box-shadow: 0 3px 0 var(--border-soft);
+}
+.btn-soft:hover {
+  background: var(--bg-warm);
+  border-color: var(--border-strong);
+  transform: translateY(-1px);
+}
+
+.btn-sm {
+  padding: 7px 14px;
+  font-size: 0.88rem;
+}
+
+.btn-icon {
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border-radius: 50%;
+  background: var(--bg-surface);
+  border: 2px solid var(--border-soft);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform var(--t-fast) var(--ease-spring), background-color var(--t-fast);
+  box-shadow: var(--shadow-xs);
+}
+.btn-icon:hover {
+  transform: scale(1.08);
+  background: var(--bg-warm);
+}
+
+/* Micro-animations */
+@keyframes floatGentle {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-7px); }
+}
+
+@keyframes popIn {
+  0% { opacity: 0; transform: scale(0.92) translateY(10px); }
+  100% { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+@keyframes fadeUp {
+  0% { opacity: 0; transform: translateY(14px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes bounceTile {
+  0%, 100% { transform: translateY(0); }
+  45% { transform: translateY(-12px) scale(1.06); }
+}
+
+@keyframes wiggle {
+  0%, 100% { transform: rotate(0deg); }
+  25% { transform: rotate(-6deg); }
+  75% { transform: rotate(6deg); }
+}
+
+@keyframes pulseStar {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.22); }
+}
+
+@keyframes mergePulse {
+  0% { transform: scale(0.84); opacity: 0.5; }
+  65% { transform: scale(1.06); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+.anim-pop {
+  animation: popIn 0.36s var(--ease-spring) both;
+}
+
+.anim-fade-up {
+  animation: fadeUp 0.45s var(--ease-smooth) both;
+}
+
+.anim-float {
+  animation: floatGentle 4.2s ease-in-out infinite;
+}
+
+.anim-merge {
+  animation: mergePulse 0.48s var(--ease-spring) both;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  border: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
