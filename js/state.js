@@ -26,6 +26,10 @@ const DEFAULT_STATE = {
   voicePreset: 'nova', // 'nova' | 'sky' | 'warm'
   voiceEn: '',         // '' = auto-pick best neural voice
   voiceTe: '',         // '' = auto-pick best neural voice
+  visited: false,      // first-visit cinematic welcome seen/skipped
+  lastActivity: null,  // { subject, tab, classNum, label, at }
+  pathProgress: {},    // { 'telugu-1': ['learn','practice',...] }
+  daily: { date: '', done: [], streak: 0, lastCompletedDate: '', stickers: 0, rewardedDate: '' },
 };
 
 let state = loadState();
@@ -110,6 +114,71 @@ export function recordAction(actionTag) {
 }
 
 export function resetProgress() {
-  state = { ...DEFAULT_STATE, lang: state.lang };
+  state = { ...DEFAULT_STATE, lang: state.lang, visited: state.visited, activeClass: state.activeClass };
   saveState();
+}
+
+export function markVisited() {
+  if (state.visited) return;
+  state = { ...state, visited: true };
+  saveState();
+}
+
+export function recordLastActivity(subject, tab, label) {
+  state = {
+    ...state,
+    lastActivity: { subject, tab, classNum: state.activeClass, label: label || '', at: Date.now() },
+  };
+  saveState();
+}
+
+export function pathKey(subject, classNum) {
+  return `${subject}-${classNum}`;
+}
+
+export function getPathDone(subject, classNum) {
+  return (state.pathProgress && state.pathProgress[pathKey(subject, classNum)]) || [];
+}
+
+export function completePathNode(subject, classNum, nodeId) {
+  const key = pathKey(subject, classNum);
+  const done = getPathDone(subject, classNum);
+  if (done.includes(nodeId)) return false;
+  state = { ...state, pathProgress: { ...state.pathProgress, [key]: [...done, nodeId] } };
+  saveState();
+  return true;
+}
+
+export function todayKey(d = new Date()) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+export function getDaily() {
+  const today = todayKey();
+  const daily = state.daily || { ...DEFAULT_STATE.daily };
+  return daily.date === today ? daily : { ...daily, date: today, done: [] };
+}
+
+// Marks one daily-mission task done. Returns { allDone, rewarded } where
+// rewarded is true only the first time all three tasks finish on a day.
+export function completeDailyTask(taskId) {
+  const today = todayKey();
+  let daily = getDaily();
+  if (!daily.done.includes(taskId)) daily = { ...daily, done: [...daily.done, taskId] };
+  const allDone = ['telugu', 'english', 'maths'].every((t) => daily.done.includes(t));
+  let rewarded = false;
+  if (allDone && daily.rewardedDate !== today) {
+    const yesterday = todayKey(new Date(Date.now() - 86400000));
+    daily = {
+      ...daily,
+      streak: daily.lastCompletedDate === yesterday ? (daily.streak || 0) + 1 : 1,
+      lastCompletedDate: today,
+      stickers: (daily.stickers || 0) + 1,
+      rewardedDate: today,
+    };
+    rewarded = true;
+  }
+  state = { ...state, daily };
+  saveState();
+  return { allDone, rewarded, daily };
 }

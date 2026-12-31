@@ -28,6 +28,11 @@ Young learners grasp concepts fastest when they can **see, hear, touch, and anim
 - **Illustrated Moral Stories** — *The Thirsty Crow (దాహార్తి కాకి)*, *The Clever Rabbit & The Lion (తెలివైన కుందేలు – సింహం)*, and *The Ant and the Dove (చీమ – పావురం)* with read-aloud audio.
 - **Star Quizzes & Sticker Passport** — Class-aware bilingual quizzes with celebratory confetti and collectible badges saved privately in `localStorage`.
 - **Full Curriculum Reference** — See [`docs/SYLLABUS.md`](docs/SYLLABUS.md) for the complete Class 1–5 matrix.
+- **Cinematic Welcome** — First-time children are greeted by the owl mascot in a short, skippable 3D storybook animation (respects `prefers-reduced-motion`); returning children get a big **Continue Learning** button that resumes their class, subject and last activity.
+- **Adventure Paths** — Telugu, English and Maths each have a separate visual walkthrough path per class: **Learn → Practice → Play → Star Quiz → Star & Badge**, with completed/next/locked stepping stones and progress saved in `localStorage`.
+- **Daily 5-Minute Mission** — One Telugu, one English and one Maths mini-task every day, with streaks, stickers and bonus stars.
+- **Parent & Teacher Corner** — Syllabus coverage for Classes 1–5, on-device progress summary, printable worksheets (class/subject picker + print view), screen-time guidance and privacy notes. No accounts or tracking.
+- **Offline PWA** — Installable via `manifest.webmanifest`; a service worker (`sw.js`) caches the app shell, lessons and artwork so Medhavyoma keeps working without connectivity. Large 48px+ touch targets and listen-aloud buttons throughout.
 
 ---
 
@@ -57,11 +62,15 @@ This repository includes `.github/workflows/deploy-pages.yml` for one-click **Gi
 ```text
 Medhavyoma/
 ├── index.html                  # Semantic entry point & bilingual fonts
+├── manifest.webmanifest        # Installable PWA manifest
+├── sw.js                       # Offline service worker
 ├── css/
+│   ├── journey.css             # Welcome, paths, daily mission, parent corner, print
 │   ├── design-system.css       # Storybook palette, typography & animations
 │   ├── layout.css              # Responsive header, hero, class bar & cards
 │   └── labs.css                # Interactive labs, slate, modals & quiz UI
 ├── js/
+│   ├── journey.js              # Welcome, adventure paths, daily mission, parent corner
 │   ├── app.js                  # View router, stories, quizzes & sticker book
 │   ├── audio.js                # Web Audio chimes & te-IN/en-IN Web Speech
 │   ├── state.js                # localStorage progress & badges

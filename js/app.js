@@ -33,9 +33,17 @@ import {
   setVoicePreferences,
   awardStars,
   recordAction,
+  recordLastActivity,
+  completePathNode,
   resetProgress,
   BADGE_DEFS,
 } from './state.js';
+import {
+  maybeShowWelcome, continueBannerHTML, bindContinue,
+  pathCardsHTML, bindPathCards, renderPathView,
+  dailyMissionHTML, bindDailyMission,
+  renderParentView, parentBannerHTML, bindParentBanner,
+} from './journey.js';
 import {
   VOICE_PRESETS,
   setMuted,
@@ -52,7 +60,8 @@ import {
 } from './audio.js';
 import { launchConfetti } from './confetti.js';
 
-let currentView = 'home'; // 'home' | 'telugu' | 'english' | 'maths'
+let currentView = 'home'; // 'home' | 'telugu' | 'english' | 'maths' | 'path' | 'parents'
+let pathSubject = 'telugu';
 let activeTab = 'syllabus';
 
 const appRoot = () => document.getElementById('app-root');
@@ -73,6 +82,15 @@ function init() {
   subscribe(updateHeaderUI);
   updateHeaderUI(st);
   renderCurrentView();
+  maybeShowWelcome({
+    onStart: () => {
+      const el = document.getElementById('subjects-section');
+      if (el) el.scrollIntoView({ behavior: 'smooth' });
+    },
+  });
+  if ('serviceWorker' in navigator && window.isSecureContext) {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  }
 }
 
 function bindHeader() {
@@ -130,6 +148,28 @@ function openSubject(subjectId, tabId = null) {
   playTap();
   currentView = subjectId;
   activeTab = tabId || defaultTabFor(subjectId, getState().activeClass);
+  const tab = getTabsForSubject(subjectId).find((t) => t.id === activeTab);
+  recordLastActivity(subjectId, activeTab, tab ? tab.label.replace(/^\S+\s/, '') : '');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  renderCurrentView();
+}
+
+function openPath(subjectId) {
+  pathSubject = subjectId;
+  currentView = 'path';
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  renderCurrentView();
+}
+
+function openParents() {
+  currentView = 'parents';
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  renderCurrentView();
+}
+
+function goHome() {
+  document.body.classList.remove('focus-mode');
+  currentView = 'home';
   window.scrollTo({ top: 0, behavior: 'smooth' });
   renderCurrentView();
 }
@@ -151,7 +191,24 @@ function defaultTabFor(subjectId, cls) {
 
 function renderCurrentView() {
   if (currentView === 'home') renderHome();
-  else renderSubjectWorkspace(currentView);
+  else if (currentView === 'path') {
+    renderPathView(appRoot(), {
+      subject: pathSubject,
+      openSubject,
+      openPassport: openPassportModal,
+      goHome,
+      openPath,
+      setClass: (cls) => { setActiveClass(cls); renderCurrentView(); },
+    });
+    document.body.classList.remove('focus-mode');
+  } else if (currentView === 'parents') {
+    renderParentView(appRoot(), {
+      goHome,
+      openPassport: openPassportModal,
+      setClass: (cls) => setActiveClass(cls),
+    });
+    document.body.classList.remove('focus-mode');
+  } else renderSubjectWorkspace(currentView);
 }
 
 // ============================================================================
@@ -207,6 +264,10 @@ function renderHome() {
       </div>
     </section>
 
+    ${continueBannerHTML()}
+
+    ${dailyMissionHTML(st.activeClass)}
+
     <section class="section">
       <div class="container">
         <div class="section-head">
@@ -248,7 +309,7 @@ function renderHome() {
             return `
               <button class="subject-card ${id}" data-open-subject="${id}">
                 <div class="subject-card-media">
-                  <img src="${sub.image}" alt="${sub.titleEn} storybook illustration"/>
+                  <img src="${sub.image}" alt="${sub.titleEn} storybook illustration" loading="lazy" decoding="async"/>
                 </div>
                 <div class="subject-card-body">
                   <div class="subject-card-title">
@@ -270,6 +331,8 @@ function renderHome() {
         </div>
       </div>
     </section>
+
+    ${pathCardsHTML(st.activeClass)}
 
     <section class="section" id="magic-labs-section">
       <div class="container">
@@ -337,7 +400,7 @@ function renderHome() {
         <div class="story-grid">
           ${MORAL_STORIES.map((story) => `
             <button class="story-card" data-story-id="${story.id}">
-              <img src="${story.image}" alt="${story.titleEn} illustration"/>
+              <img src="${story.image}" alt="${story.titleEn} illustration" loading="lazy" decoding="async"/>
               <div class="story-card-info">
                 <h3>${story.titleEn}</h3>
                 <span class="te" style="color:var(--telugu-dark);font-weight:700;font-size:0.95rem;">${story.titleTe}</span>
@@ -348,6 +411,8 @@ function renderHome() {
         </div>
       </div>
     </section>
+
+    ${parentBannerHTML()}
 
     <section class="section">
       <div class="container">
@@ -361,7 +426,7 @@ function renderHome() {
               Every illustration in Medhavyoma celebrates familiar scenes — village bullock carts, blooming lotus ponds, neem trees, marigolds, rooftop gardens, and rupee notes — so young learners connect school concepts directly with their own world.
             </p>
           </div>
-          <img src="assets/images/telugu-village-nature.jpg" alt="Peaceful Andhra and Telangana morning village scene"/>
+          <img src="assets/images/telugu-village-nature.jpg" alt="Peaceful Andhra and Telangana morning village scene" loading="lazy" decoding="async"/>
         </div>
       </div>
     </section>
@@ -378,6 +443,11 @@ function renderHome() {
   appRoot().querySelectorAll('[data-open-subject]').forEach((card) => {
     card.addEventListener('click', () => openSubject(card.dataset.openSubject));
   });
+
+  bindContinue(appRoot(), { openSubject });
+  bindPathCards(appRoot(), { openPath });
+  bindDailyMission(appRoot(), { cls: st.activeClass, rerender: renderHome });
+  bindParentBanner(appRoot(), { openParents });
 
   appRoot().querySelectorAll('[data-jump]').forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -457,6 +527,7 @@ function renderSubjectWorkspace(subjectId) {
       <div class="workspace-bar">
         <div class="workspace-breadcrumb">
           <button class="btn btn-soft btn-sm" id="back-home-btn">← Home</button>
+          <button class="btn btn-soft btn-sm" id="back-path-btn">🗺️ ${meta.titleEn} Path</button>
           <div style="display:flex;gap:6px;flex-wrap:wrap;">
             ${CLASSES.map((c) => `
               <button class="btn btn-sm ${c.num === st.activeClass ? 'btn-primary' : 'btn-soft'}" data-ws-class="${c.num}">C${c.num}</button>
@@ -499,6 +570,12 @@ function renderSubjectWorkspace(subjectId) {
     renderCurrentView();
   });
 
+  appRoot().querySelector('#back-path-btn').addEventListener('click', () => {
+    playTap();
+    document.body.classList.remove('focus-mode');
+    openPath(subjectId);
+  });
+
   appRoot().querySelector('#focus-mode-btn').addEventListener('click', () => {
     const next = !document.body.classList.contains('focus-mode');
     document.body.classList.toggle('focus-mode', next);
@@ -524,6 +601,8 @@ function renderSubjectWorkspace(subjectId) {
     btn.addEventListener('click', () => {
       playTap();
       activeTab = btn.dataset.tab;
+      const tab = tabs.find((t) => t.id === activeTab);
+      recordLastActivity(subjectId, activeTab, tab ? tab.label.replace(/^\S+\s/, '') : '');
       renderSubjectWorkspace(subjectId);
     });
   });
@@ -622,6 +701,7 @@ function renderQuizTab(container, subjectId, cls) {
       playFanfare();
       launchConfetti(85);
       awardStars(Math.max(2, score), 'quiz');
+      completePathNode(subjectId, cls, 'quiz');
       container.innerHTML = `
         <div class="lab-panel anim-pop" style="text-align:center;">
           <div style="font-size:3.5rem;margin-bottom:8px;">🏆</div>
