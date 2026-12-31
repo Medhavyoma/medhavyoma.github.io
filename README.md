@@ -32,6 +32,7 @@ Young learners grasp concepts fastest when they can **see, hear, touch, and anim
 - **Adventure Paths** — Telugu, English and Maths each have a separate visual walkthrough path per class: **Learn → Practice → Play → Star Quiz → Star & Badge**, with completed/next/locked stepping stones and progress saved in `localStorage`.
 - **Daily 5-Minute Mission** — One Telugu, one English and one Maths mini-task every day, with streaks, stickers and bonus stars.
 - **Parent & Teacher Corner** — Syllabus coverage for Classes 1–5, on-device progress summary, printable worksheets (class/subject picker + print view), screen-time guidance and privacy notes. No accounts or tracking.
+- **Real Teacher Voice** — Speech defaults to a warm, natural human teacher pace (English & Telugu) with breath pauses and question/exclamation intonation; maths symbols are spoken as words ("3 plus 4 equals 7"). Medhavyoma ranks the device's most natural voices first (Natural/Neural/Enhanced, e.g. Neerja/Prabhat/Shruti/Google తెలుగు) and Voice Studio shows which voice is speaking, with previews and a tip for downloading an enhanced voice. Ultimate realism depends on the voices installed on the child's device — no API keys, no paid TTS.
 - **Offline PWA** — Installable via `manifest.webmanifest`; a service worker (`sw.js`) caches the app shell, lessons and artwork so Medhavyoma keeps working without connectivity. Large 48px+ touch targets and listen-aloud buttons throughout.
 
 ---

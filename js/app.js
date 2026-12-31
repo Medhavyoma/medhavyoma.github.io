@@ -50,6 +50,7 @@ import {
   setVoiceConfig,
   getRankedVoices,
   getActiveVoiceName,
+  getVoiceQuality,
   onSpeakingChange,
   stopSpeaking,
   playTap,
@@ -838,6 +839,14 @@ function openVoiceStudioModal() {
   const enVoices = getRankedVoices('en-IN');
   const teVoices = getRankedVoices('te-IN');
   const presetList = Object.values(VOICE_PRESETS);
+  const enQuality = getVoiceQuality('en-IN');
+  const teQuality = getVoiceQuality('te-IN');
+  const qualityLabel = (q) => q.level === 'excellent' ? '🌟 Very natural'
+    : q.level === 'good' ? '😊 Natural'
+    : q.level === 'basic' ? '🙂 Basic device voice'
+    : 'No voice found on this device';
+  const needsBetterVoice = enQuality.level === 'basic' || enQuality.level === 'none'
+    || teQuality.level === 'basic' || teQuality.level === 'none';
 
   modalRoot().innerHTML = `
     <div class="modal-backdrop" id="modal-bg">
@@ -845,7 +854,7 @@ function openVoiceStudioModal() {
         <div class="modal-header">
           <div>
             <h2>🎙️ Voice Studio</h2>
-            <p style="color:var(--ink-secondary);font-size:0.9rem;">Pick a smooth, futuristic voice style. Medhavyoma auto-selects the best Natural/Neural voice on your device.</p>
+            <p style="color:var(--ink-secondary);font-size:0.9rem;">Pick how your teacher sounds. <strong>Real Teacher</strong> is the warm, natural human voice. Medhavyoma auto-selects the most natural voice on your device.</p>
           </div>
           <button class="btn-icon" id="modal-close" aria-label="Close Voice Studio">✕</button>
         </div>
@@ -864,7 +873,7 @@ function openVoiceStudioModal() {
           <div class="voice-field">
             <label for="voice-en-select">English Voice (${enVoices.length} found)</label>
             <select id="voice-en-select">
-              <option value="">✨ Auto Best Neural (${getActiveVoiceName('en-IN')})</option>
+              <option value="">🧑‍🏫 Auto Most Natural (${getActiveVoiceName('en-IN')})</option>
               ${enVoices.map((v) => `
                 <option value="${v.voiceURI}" ${st.voiceEn === v.voiceURI ? 'selected' : ''}>${v.name} (${v.lang})</option>
               `).join('')}
@@ -873,7 +882,7 @@ function openVoiceStudioModal() {
           <div class="voice-field">
             <label for="voice-te-select">Telugu Voice (${teVoices.length} found)</label>
             <select id="voice-te-select">
-              <option value="">✨ Auto Best Neural (${teVoices.length ? getActiveVoiceName('te-IN') : 'Browser Default'})</option>
+              <option value="">🧑‍🏫 Auto Most Natural (${teVoices.length ? getActiveVoiceName('te-IN') : 'Browser Default'})</option>
               ${teVoices.map((v) => `
                 <option value="${v.voiceURI}" ${st.voiceTe === v.voiceURI ? 'selected' : ''}>${v.name} (${v.lang})</option>
               `).join('')}
@@ -882,13 +891,14 @@ function openVoiceStudioModal() {
         </div>
 
         <div class="voice-tip">
-          💡 <strong>For the cleanest, most futuristic voices:</strong> Microsoft <strong>Edge</strong> (free on desktop &amp; mobile) includes ultra-smooth <em>Natural / Online</em> voices (e.g., <strong>Neerja / Aria / Shruti / Mohan</strong>), and <strong>Chrome</strong> includes <em>Google తెలుగు</em>. Medhavyoma automatically ranks those highest!
+          🎧 <strong>Now speaking with:</strong> English — <strong>${getActiveVoiceName('en-IN')}</strong> (${qualityLabel(enQuality)}) · Telugu — <strong>${teVoices.length ? getActiveVoiceName('te-IN') : 'Browser Default'}</strong> (${qualityLabel(teQuality)}).
+          ${needsBetterVoice ? `<br/>💡 <strong>For an even more real human voice,</strong> download an <em>enhanced / natural</em> voice in your device settings (iPhone/iPad: Settings → Accessibility → Spoken Content → Voices; Android: Settings → Accessibility → Text-to-speech; Windows: Settings → Time &amp; language → Speech), or open Medhavyoma in Microsoft <strong>Edge</strong> or <strong>Chrome</strong>, which include natural voices like <strong>Neerja, Prabhat, Shruti</strong> and <em>Google తెలుగు</em>. Medhavyoma will pick the best one automatically.` : `<br/>💡 Your device already has a natural voice — Medhavyoma is using the best one automatically.`}
         </div>
 
         <div style="display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;">
-          <button class="btn btn-soft btn-sm" id="voice-stop-btn">⏹ Stop</button>
-          <button class="btn btn-english btn-sm" id="voice-preview-en">🔊 Preview English</button>
-          <button class="btn btn-telugu btn-sm" id="voice-preview-te">🔊 తెలుగు టెస్ట్</button>
+          <button class="btn btn-soft" id="voice-stop-btn" style="min-height:52px;">⏹ Stop</button>
+          <button class="btn btn-english" id="voice-preview-en" style="min-height:52px;">🔊 Hear English Teacher</button>
+          <button class="btn btn-telugu" id="voice-preview-te" style="min-height:52px;">🔊 తెలుగు టీచర్ వినండి</button>
         </div>
       </div>
     </div>
@@ -906,7 +916,7 @@ function openVoiceStudioModal() {
       setVoiceConfig({ preset });
       modalRoot().querySelectorAll('[data-preset]').forEach((b) => b.classList.toggle('active', b === btn));
       playTap();
-      speak(`Hi! I am your ${VOICE_PRESETS[preset].label} guide for Medhavyoma.`, 'en-IN');
+      speak(`Hello, my dear student! I am your ${VOICE_PRESETS[preset].label}. Shall we learn something new today?`, 'en-IN');
     });
   });
 
@@ -914,28 +924,34 @@ function openVoiceStudioModal() {
     const voiceEn = e.target.value;
     setVoicePreferences({ voiceEn });
     setVoiceConfig({ voiceEn });
-    speak('Welcome to Medhavyoma! Let us explore and learn together.', 'en-IN');
+    speak('Welcome to Medhavyoma! Come, let us explore and learn together, step by step.', 'en-IN');
   });
 
   modalRoot().querySelector('#voice-te-select').addEventListener('change', (e) => {
     const voiceTe = e.target.value;
     setVoicePreferences({ voiceTe });
     setVoiceConfig({ voiceTe });
-    speak('మేధావ్యోమకు స్వాగతం! మనం కలిసి ఆడుతూ నేర్చుకుందాం.', 'te-IN');
+    speak('మేధావ్యోమకు స్వాగతం! రండి, మనం కలిసి ఆడుతూ, అడుగు అడుగుగా నేర్చుకుందాం.', 'te-IN');
   });
 
   modalRoot().querySelector('#voice-preview-en').addEventListener('click', () => {
-    speak('Welcome to Medhavyoma! Ready to discover something amazing today?', 'en-IN');
+    speak('Hello, my dear student! Welcome to Medhavyoma. Today we will learn Telugu, English, and Maths together. Are you ready? Wonderful, let us begin!', 'en-IN');
   });
 
   modalRoot().querySelector('#voice-preview-te').addEventListener('click', () => {
-    speak('మేధావ్యోమకు స్వాగతం! ఈరోజు కొత్త విషయాలు నేర్చుకుందామా?', 'te-IN');
+    speak('నమస్కారం, నా చిన్నారి విద్యార్థి! మేధావ్యోమకు స్వాగతం. ఈరోజు మనం తెలుగు, ఇంగ్లీష్, గణితం కలిసి నేర్చుకుందాం. సిద్ధమా? చాలా బాగుంది, మొదలుపెడదాం!', 'te-IN');
   });
 
   modalRoot().querySelector('#voice-stop-btn').addEventListener('click', () => {
     stopSpeaking();
     playTap();
   });
+
+  const onVoicesChanged = () => {
+    window.removeEventListener('medhavyoma:voiceschanged', onVoicesChanged);
+    if (modalRoot().querySelector('#voice-en-select')) openVoiceStudioModal();
+  };
+  window.addEventListener('medhavyoma:voiceschanged', onVoicesChanged);
 }
 
 function openPassportModal() {

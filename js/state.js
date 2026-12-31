@@ -23,7 +23,8 @@ const DEFAULT_STATE = {
   badges: [],
   completedActions: [],
   muted: false,
-  voicePreset: 'nova', // 'nova' | 'sky' | 'warm'
+  voicePreset: 'teacher', // 'teacher' | 'nova' | 'sky' | 'warm'
+  voicePresetVersion: 2,  // v2: Real Teacher became the default preset
   voiceEn: '',         // '' = auto-pick best neural voice
   voiceTe: '',         // '' = auto-pick best neural voice
   visited: false,      // first-visit cinematic welcome seen/skipped
@@ -40,7 +41,18 @@ function loadState() {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return { ...DEFAULT_STATE };
     const parsed = JSON.parse(raw);
-    return { ...DEFAULT_STATE, ...parsed };
+    const merged = { ...DEFAULT_STATE, ...parsed };
+    // One-time migration (v1 -> v2): users still on the old 'nova' default
+    // move to the Real Teacher voice. A preset deliberately picked after
+    // this update is stamped v2 by setVoicePreferences and never overridden.
+    if ((parsed.voicePresetVersion || 1) < 2) {
+      if (!parsed.voicePreset || parsed.voicePreset === 'nova') {
+        merged.voicePreset = 'teacher';
+      }
+      merged.voicePresetVersion = 2;
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(merged)); } catch { /* ignore */ }
+    }
+    return merged;
   } catch {
     return { ...DEFAULT_STATE };
   }
@@ -83,7 +95,7 @@ export function setMutedState(muted) {
 export function setVoicePreferences({ voicePreset, voiceEn, voiceTe }) {
   state = {
     ...state,
-    ...(voicePreset !== undefined ? { voicePreset } : {}),
+    ...(voicePreset !== undefined ? { voicePreset, voicePresetVersion: 2 } : {}),
     ...(voiceEn !== undefined ? { voiceEn } : {}),
     ...(voiceTe !== undefined ? { voiceTe } : {}),
   };
@@ -114,7 +126,17 @@ export function recordAction(actionTag) {
 }
 
 export function resetProgress() {
-  state = { ...DEFAULT_STATE, lang: state.lang, visited: state.visited, activeClass: state.activeClass };
+  state = {
+    ...DEFAULT_STATE,
+    lang: state.lang,
+    visited: state.visited,
+    activeClass: state.activeClass,
+    voicePreset: state.voicePreset,
+    voicePresetVersion: state.voicePresetVersion,
+    voiceEn: state.voiceEn,
+    voiceTe: state.voiceTe,
+    muted: state.muted,
+  };
   saveState();
 }
 
